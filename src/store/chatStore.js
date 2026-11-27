@@ -23,6 +23,8 @@ export const useChatStore = create((set, get) => ({
         socket.off("user_typing");
         socket.off("user_status");
         socket.off("message_send");
+        socket.off("message_status_update");
+        socket.off("reaction_update");
         socket.off("message_error");
         socket.off("message_deleted");
 
@@ -34,10 +36,10 @@ export const useChatStore = create((set, get) => ({
 
 
         //confirm message dilivery
-        socket.on("message_send", (Message) => {
+        socket.on("message_send", (message) => {
             set((state) => ({
-                Messages: state.Messages.Map((msg) =>
-                    msg._id === Message._id ? { ...msg } : msg)
+                messages: (state.messages || []).map((msg) =>
+                    msg._id === message._id ? { ...msg, ...message } : msg)
             }))
         });
 
@@ -82,13 +84,12 @@ export const useChatStore = create((set, get) => ({
 
 
         //listner for typing users
-        socket.on("user_typing", ({ userId, ConversationId, isTyping }) => {
+        socket.on("user_typing", ({ userId, conversationId: ConversationId, isTyping }) => {
             set((state) => {
                 const newTypingUsers = new Map(state.typingUsers);
-                if (!newTypingUsers.has(Conversation)) {
-                    newTypingUsers.set(Conversation, new Set())
-                }
-                const typingSet = newTypingUsers.get(ConversationId);
+                // copy the set so the update is immutable and triggers re-render
+                const typingSet = new Set(newTypingUsers.get(ConversationId) || []);
+                newTypingUsers.set(ConversationId, typingSet);
                 if (isTyping) {
                     typingSet.add(userId)
                 } else {
@@ -121,9 +122,9 @@ export const useChatStore = create((set, get) => ({
                     socket.emit("get_user_status", otherUSer._id, (Status) => {
                         set((state) => {
                             const newOnlineUsers = new Map(state.onlineUsers);
-                            newOnlineUsers.set(state.userId, {
-                                isOnline: state.isOnline,
-                                lastseen: state.lastSeen
+                            newOnlineUsers.set(Status.userId, {
+                                isOnline: Status.isOnline,
+                                lastSeen: Status.lastSeen
                             });
                             return { onlineUsers: newOnlineUsers }
                         })

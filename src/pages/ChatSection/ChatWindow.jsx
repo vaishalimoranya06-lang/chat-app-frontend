@@ -9,8 +9,6 @@ import MessageBubble from './MessageBubble';
 
 import EmojiPicker from 'emoji-picker-react';
 import useVideoCallStore from '../../store/videoCallStore';
-import { getsocket } from '../../services/chat.services';
-import VideoCallManager from '../VideoCall/VideoCallManager';
 
 const isValidate = (date) => {
   return date instanceof Date && !isNaN(date);
@@ -30,7 +28,6 @@ const ChatWindow = ({ selectedContact, setSelectedContact }) => {
 
   const { theme } = useThemeStore();
   const { user } = useUserStore();
-  const socket = getsocket();
 
   const {
     messages,
@@ -220,12 +217,12 @@ const ChatWindow = ({ selectedContact, setSelectedContact }) => {
 
       const avatar = selectedContact?.profilePicture;
 
-      initiateCall(
-        selectedContact?._id,
-        selectedContact?.username,
-        "video",
-        avatar
-      );
+      initiateCall({
+        receiverId: selectedContact?._id,
+        receiverName: selectedContact?.username,
+        callType: "video",
+        receiverAvatar: avatar,
+      });
     }else{
       alert("User is offline. Cannot initiate a video call.");
     }
@@ -444,7 +441,6 @@ const ChatWindow = ({ selectedContact, setSelectedContact }) => {
       </div>
     </div>
 
-    <VideoCallManager socket={socket} />  
     </>
   );
 };
