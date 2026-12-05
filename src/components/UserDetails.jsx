@@ -62,12 +62,13 @@ const handleSave = async(field) => {
     const updated = await updateProfile(formData);
     setUser(updated?.data)
     setProfilePicture(null)
-    setPreview(null); 
+    setPreview(null);
     toast.success("Profile updated")
-    setLoading(false)
   } catch (error) {
     console.error(error)
     toast.error("failed to updated profile")
+  } finally {
+    setLoading(false)
   }
 };
 
@@ -88,13 +89,13 @@ const handleSave = async(field) => {
       animate={{opacity:1}}
       transition={{duration:0.5}}
       className={`w-full min-h-screen flex border-r ${
-        theme === 'dark' 
-        ? "bg-[rgb(17,27,33)] border-gray-600 text-white" 
+        theme === 'dark'
+        ? "bg-[rgb(17,27,33)] border-gray-600 text-white"
         : "bg-gray-100 border-gray-200 text-black"
         }`}
         >
           <div className="w-full rounded-lg p-6">
-            <div className="flex items-center md-6">
+            <div className="flex items-center mb-6">
               <h1 className="text-2xl font-bold">
                 Profile
               </h1>
@@ -105,8 +106,8 @@ const handleSave = async(field) => {
                 <div className="relative group">
                   <img
                   src={preview || user?.profilePicture}
-                  alt="profile picture"
-                  className="w-52 h-52 rounded-full md-2 object-cover"
+                  alt="profile"
+                  className="w-52 h-52 rounded-full mb-2 object-cover"
                   />
 
                   <label
@@ -132,22 +133,22 @@ const handleSave = async(field) => {
 
               {preview && (
                 <div className="flex justify-center gap-4 mt-4">
-                  <button 
+                  <button
                   onClick={() => {
                     handleSave("profile")
                   }}
-                  
-                  className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded"
+                  disabled={loading}
+                  className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded disabled:opacity-50"
                   >
-                    {!loading ? "Saving..." : "Change"}
+                    {loading ? "Saving..." : "Save"}
                   </button>
 
-                  <button 
+                  <button
                   onClick={() => {
                     setProfilePicture(null)
                     setPreview(null)
                   }}
-                  
+
                   className="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded"
                   >
                     Discard
@@ -157,12 +158,12 @@ const handleSave = async(field) => {
 
 
               <div className={`relative p-4 ${theme === 'dark' ? "bg-gray-800" : "bg-white"} shadow-sm rounded-lg`}>
-                <lable 
+                <label
                 htmlFor="name"
                 className="block text-sm font-medium mb-1 text-gray-500 text-start"
                 >
                   Your Name
-                </lable>
+                </label>
 
                 <div className="flex items-center">
                   {isEditingName ? (
@@ -171,7 +172,7 @@ const handleSave = async(field) => {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className={`w-full px-3 py-2 border rounded-md focus:outline-none focus-ring-2 focus:ring-green-500${
+                    className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 ${
                       theme === "dark"
                       ? "bg-gray-700 text-white"
                       :"bg-white text-black"
@@ -212,7 +213,7 @@ const handleSave = async(field) => {
                   ):(
                                         <button
                     onClick={() => setEditingName(!isEditingName)}
-                    className="ML-2 focus:outline-none"
+                    className="ml-2 focus:outline-none"
                     >
                       <FaPencilAlt className="h-5 w-5 text-green-500"/>
                     </button>
@@ -225,17 +226,17 @@ const handleSave = async(field) => {
                     <EmojiPicker
                     onEmojiClick={(emoji) => handleEmojiSelect(emoji,"name")}
                     />
-                    </div> 
+                    </div>
                 )}
               </div>
 
               <div className={`relative p-4 ${theme === 'dark' ? "bg-gray-800" : "bg-white"} shadow-sm rounded-lg`}>
-                <lable 
-                htmlFor="name"
+                <label
+                htmlFor="about"
                 className="block text-sm font-medium mb-1 text-gray-500 text-start"
                 >
                   About
-                </lable>
+                </label>
 
                 <div className="flex items-center">
                   {isEditingAbout ? (
@@ -244,7 +245,7 @@ const handleSave = async(field) => {
                     type="text"
                     value={about}
                     onChange={(e) => setAbout(e.target.value)}
-                    className={`w-full px-3 py-2 border rounded-md focus:outline-none focus-ring-2 focus:ring-green-500${
+                    className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 ${
                       theme === "dark"
                       ? "bg-gray-700 text-white"
                       :"bg-white text-black"
@@ -285,7 +286,7 @@ const handleSave = async(field) => {
                   ):(
                                         <button
                     onClick={() => setIsEditingAbout(!isEditingAbout)}
-                    className="ML-2 focus:outline-none"
+                    className="ml-2 focus:outline-none"
                     >
                       <FaPencilAlt className="h-5 w-5 text-green-500"/>
                     </button>
@@ -298,7 +299,7 @@ const handleSave = async(field) => {
                     <EmojiPicker
                     onEmojiClick={(emoji) => handleEmojiSelect(emoji,"about")}
                     />
-                    </div> 
+                    </div>
                 )}
               </div>
             </div>

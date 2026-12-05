@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import userThemeStore from '../../store/themeStore';
 import { logoutUser } from '../../services/user.services'
 import useUserStore from '../../store/useUserStore';
+import useLoginStore from '../../store/useLoginStore';
 import { toast } from 'react-toastify'
-import { lastDayOfYear } from 'date-fns';
 import Layout from '../../components/Layout';
 import { FaComment, FaMoon, FaQuestionCircle, FaSearch, FaSignInAlt, FaSun, FaUser } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
@@ -22,9 +22,12 @@ const Setting = () => {
     try {
       await logoutUser();
       clearUser();
+      // otherwise the login page re-opens on the previous person's OTP step
+      useLoginStore.getState().reset();
       toast.success("user logged out successfully")
     } catch (error) {
       console.error("failed to logout", error)
+      toast.error("Failed to log out. Please try again.")
     }
   }
   return (
@@ -47,25 +50,25 @@ const Setting = () => {
         >
 
           <div className="p-4">
-            <h1 className="text-xl font-semibold md-4">Settings</h1>
+            <h1 className="text-xl font-semibold mb-4">Settings</h1>
 
             <div className="relative mb-4">
-              <FaSearch className="absolute left-3 top-2.5 h-4 w-4 text"/>
+              <FaSearch className="absolute left-3 top-2.5 h-4 w-4 text-gray-400"/>
             <input
               placeholder="Search settings"
               className={`w-full ${theme === 'dark' ? "bg-[#202c33] text-white" : "bg-gray-100 text-black"} border-none pl-10 placeholder-gray-400 rounded p-2`} />
               </div>
-          
 
-          <div className={`flex items-center gap-4 p-3 ${theme === 'dark' ? "hover:bg-[#202c33]" : "hover:bg-gray-100"} rounded-lg cursor-pointer md-4`}>
-            <img 
-            src={user.profilePicture} 
+
+          <div className={`flex items-center gap-4 p-3 ${theme === 'dark' ? "hover:bg-[#202c33]" : "hover:bg-gray-100"} rounded-lg cursor-pointer mb-4`}>
+            <img
+            src={user?.profilePicture || '/logo192.png'}
             alt="profile"
             className="w-14 h-14 rounded-full"
              />
              <div>
               <h2 className="font-semibold">{user?.username}</h2>
-              <p className="text-sm text-gray-400">{user?.username}</p>
+              <p className="text-sm text-gray-400">{user?.about}</p>
              </div>
           </div>
 
@@ -122,9 +125,9 @@ const Setting = () => {
                 </button>
             </div>
 
-            <button 
+            <button
             className={`w-full flex items-center gap-3 p-2 rounded text-red-500 ${
-              theme === 'dark' 
+              theme === 'dark'
               ? "text-white hover:bg-[#202c33]"
               : "text-black hover:bg-gray-100" } mt-10 md:mt-36`}
               onClick={handleLogout}

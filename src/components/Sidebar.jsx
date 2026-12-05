@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FaWhatsapp } from "react-icons/fa";
 import {
+  MdCall,
   MdDonutLarge,
   MdPerson,
   MdSettings,
@@ -12,6 +13,8 @@ import { motion } from "framer-motion";
 import userThemeStore from "../store/themeStore";
 import useUserStore from "../store/useUserStore";
 import useLayoutStore from "../store/layoutStore";
+import { useChatStore } from "../store/chatStore";
+import { totalUnread } from "../utils/chatHelpers";
 
 const Sidebar = () => {
   const location = useLocation();
@@ -22,6 +25,7 @@ const Sidebar = () => {
 
   const { theme } = userThemeStore();
   const { user } = useUserStore();
+  const unread = useChatStore((state) => totalUnread(state.conversations?.data));
 
   const {
     activeTab,
@@ -45,6 +49,7 @@ const Sidebar = () => {
     const pathToTab = {
       "/": "chats",
       "/status": "status",
+      "/calls": "calls",
       "/user-profile": "profile",
       "/setting": "setting",
     };
@@ -68,6 +73,12 @@ const Sidebar = () => {
       tab: "status",
       icon: MdDonutLarge,
       label: "Status",
+    },
+    {
+      to: "/calls",
+      tab: "calls",
+      icon: MdCall,
+      label: "Calls",
     },
     {
       to: "/user-profile",
@@ -122,7 +133,7 @@ const Sidebar = () => {
             title={label}
             onClick={() => setActiveTab(tab)}
             className={`
-              p-2 rounded-full transition-colors
+              relative p-2 rounded-full transition-colors
               ${
                 activeTab === tab
                   ? theme === "dark"
@@ -135,6 +146,11 @@ const Sidebar = () => {
             `}
           >
             <Icon className="h-6 w-6" />
+            {tab === "chats" && unread > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-green-500 text-white text-[10px] font-semibold">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
           </Link>
         ))}
       </div>
@@ -144,7 +160,7 @@ const Sidebar = () => {
           className={`mb-4 ${
             theme === "dark" ? "text-white" : "text-gray-800"
           }`}
-          title={user?.name || "User"}
+          title={user?.username || "User"}
         >
           <MdPerson className="h-6 w-6" />
         </div>

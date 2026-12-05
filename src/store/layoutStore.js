@@ -1,18 +1,19 @@
-import { Activity,   } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 const useLayoutStore = create(
     persist(
         (set) => ({
-            active: 'chats',
+            // (the initial key was `active` while everything reads/writes `activeTab`)
+            activeTab: 'chats',
             selectedContact: null,
             setSelectedContact: (contact) => set({ selectedContact: contact }),
-            setActiveTab: (tab) => set ({ activeTab: tab }),
+            setActiveTab: (tab) => set({ activeTab: tab }),
         }),
         {
             name: "layout-storage",
-            getStorage: () => localStorage
+            // Don't persist the selected contact: it goes stale (and Layout clears it on load anyway)
+            partialize: (state) => ({ activeTab: state.activeTab }),
         }
     )
 );

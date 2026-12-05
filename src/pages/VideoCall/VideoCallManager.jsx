@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import useVideoCallStore from "../../store/videoCallStore";
 import useUserStore from "../../store/useUserStore";
 import VideoCallModel from "./VideoCallModel";
+import useGroupCallStore from "../../store/groupCallStore";
 
 
 const VideoCallManager = ({ socket }) => {
@@ -14,7 +15,7 @@ const VideoCallManager = ({ socket }) => {
             const { currentCall, incomingCall, isCallActive } = useVideoCallStore.getState();
 
             // Already in / ringing for another call -> auto-decline the new one
-            if (currentCall || incomingCall || isCallActive) {
+            if (currentCall || incomingCall || isCallActive || useGroupCallStore.getState().call) {
                 socket.emit("reject_call", { callerId, callId });
                 return;
             }

@@ -47,6 +47,8 @@ export const ProtectedRoute = () => {
         return () => {
             isMounted = false;
         };
+        // Intentionally runs once per mount: re-checking whenever `isAuthenticated` flips would loop.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [setUser, clearUser]);
 
     if (isChecking) {

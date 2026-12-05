@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import useVideoCallStore from '../../store/videoCallStore'
 import useThemeStore from "../../store/themeStore";
 import useUserStore from "../../store/useUserStore";
-import { FaMicrophone, FaMicrophoneSlash, FaPhoneSlash, FaVideo, FaVideoSlash } from "react-icons/fa";
+import { FaMicrophone, FaMicrophoneSlash, FaPhoneAlt, FaPhoneSlash, FaVideo, FaVideoSlash } from "react-icons/fa";
 
 const rtcConfiguration = {
     iceServers: [
@@ -340,7 +340,7 @@ const VideoCallModel = ({ socket }) => {
                                 />
                             </div>
                             <h2 className={`text-2xl font-semibold mb-2 ${textMain}`}>{displayInfo?.name}</h2>
-                            <p className={`text-lg ${textSub}`}>Incoming {callType} call...</p>
+                            <p className={`text-lg ${textSub}`}>Incoming {callType === 'video' ? 'video' : 'voice'} call...</p>
                         </div>
 
                         <div className="flex space-x-6">
@@ -354,7 +354,7 @@ const VideoCallModel = ({ socket }) => {
                                 onClick={handleAnswerCall}
                                 className="w-16 h-16 bg-green-500 hover:bg-green-600 rounded-full flex items-center justify-center text-white transition-colors"
                             >
-                                <FaVideo className="w-6 h-6" />
+                                {callType === 'video' ? <FaVideo className="w-6 h-6" /> : <FaPhoneAlt className="w-6 h-6" />}
                             </button>
                         </div>
                     </div>

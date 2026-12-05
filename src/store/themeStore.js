@@ -9,7 +9,6 @@ const userThemeStore = create(
         }),
         {
             name: "theme-storage",
-            getStorage: () => localStorage
         }
     )
 );

@@ -83,6 +83,7 @@ const Login = () => {
     setStep,
     userphoneData,
     setUserphoneData,
+    reset: resetLoginState,
   } = useLoginStore();
 
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -101,7 +102,7 @@ const Login = () => {
 
   const { setUser } = useUserStore();
 
-  const { theme, setTheme } = userThemeStore();
+  const { theme } = userThemeStore();
   const [loading, setLoading] = useState(false);
 
   // Login form
@@ -112,6 +113,12 @@ const Login = () => {
   } = useForm({
     resolver: yupResolver(loginValidationSchema),
   });
+
+  // The phone/email inputs are controlled (we need their values for the OTP request), but they must
+  // ALSO forward changes to react-hook-form. Overriding `onChange` after spreading register() dropped
+  // RHF's handler, so validation only worked by accident through onBlur.
+  const phoneField = loginRegister("phoneNumber");
+  const emailField = loginRegister("email");
 
   // OTP form
   const {
@@ -138,8 +145,16 @@ const Login = () => {
       Country.dialCode.includes(searchTerm)
   );
 
+  // The "phone OR email" rule belongs to the whole form, so no field shows it; surface it at the top.
+  const onLoginInvalid = (errs) => {
+    if (!errs.phoneNumber && !errs.email) {
+      setError("Enter a phone number or an email address");
+    }
+  };
+
   const onLoginSubmit = async () => {
     try {
+      setError("");
       setLoading(true);
       if (email) {
         const respose = await sendOtp(null, null, email);
@@ -167,6 +182,7 @@ const Login = () => {
 
   const onOtpSubmit = async () => {
     try {
+      setError("");
       setLoading(true);
       if (!userphoneData) {
         throw new Error("phone or email data is missing")
@@ -192,8 +208,10 @@ const Login = () => {
         if (user?.username && user?.profilePicture) {
           setUser(user);
           toast.success("Welcome back to WhatsApp");
+          // Without this the persisted wizard stayed on the OTP step, so after logging out the login
+          // page opened on "enter OTP" with the previous person's number.
+          resetLoginState();
           navigate('/');
-          // resetLoginState();
         } else {
           setStep(3);
         }
@@ -227,10 +245,11 @@ const Login = () => {
         formData.append("profilePicture", selectedAvatar)
       }
 
-      await updateProfile(formData);
+      const updated = await updateProfile(formData);
+      if (updated?.data) setUser(updated.data);
       toast.success("Welcome back to Whatsapp");
+      resetLoginState();
       navigate('/')
-      // resetLoginState();
     } catch (error) {
       console.log(error)
       setError(error.message || "Failed to update user profile ")
@@ -241,13 +260,31 @@ const Login = () => {
   }
 
   const handleOtpChange = (index, value) => {
+    const digit = value.replace(/\D/g, "").slice(-1); // digits only
     const newOtp = [...otp];
-    newOtp[index] = value;
+    newOtp[index] = digit;
     setOtp(newOtp);
     setOtpValue("otp", newOtp.join(""));
-    if (value && index < 5) {
-      document.getElementById(`otp-${index + 1}`).focus();
+    if (digit && index < 5) {
+      document.getElementById(`otp-${index + 1}`)?.focus();
     }
+  }
+
+  const handleOtpKeyDown = (index, e) => {
+    if (e.key === "Backspace" && !otp[index] && index > 0) {
+      document.getElementById(`otp-${index - 1}`)?.focus();
+    }
+  }
+
+  const handleOtpPaste = (e) => {
+    const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!digits) return;
+    e.preventDefault();
+    const newOtp = ["", "", "", "", "", ""];
+    digits.split("").forEach((digit, i) => { newOtp[i] = digit; });
+    setOtp(newOtp);
+    setOtpValue("otp", newOtp.join(""));
+    document.getElementById(`otp-${Math.min(digits.length, 5)}`)?.focus();
   }
 
   // Progress bar
@@ -316,8 +353,6 @@ const Login = () => {
 
         <ProgressBar />
 
-        {error && <p className="text-center mb-4">{error}</p>}
-
         {error && (
           <p className="text-red-500 text-center mb-4">
             {error}
@@ -325,7 +360,7 @@ const Login = () => {
         )}
         {step === 1 && (
           <form
-            className="space-y-4" onSubmit={handleLoginSubmit(onLoginSubmit)}
+            className="space-y-4" onSubmit={handleLoginSubmit(onLoginSubmit, onLoginInvalid)}
           >
 
             <p className={`text-center ${theme === "dark" ? "text-gray-300" : "text-gray-600"} mb-4`}>
@@ -336,8 +371,8 @@ const Login = () => {
               <div className="flex">
                 <div className="relative w-1/3">
                   <button
-                    type="buttom"
-                    className={`flex-shrink-0 z-10 inline-flex items-center py-2.5 px-4 text-sm font-meduim text-center ${theme === 'dark' ? "text-white bg-gray-700 border-gray-600 " : "text-gray-900 bg-gray-100 border-gray-300"} border rounded-5-lg hover:bg-gray-200 focus:right-4 focus:outline-none focus:ring-gray-100`}
+                    type="button"
+                    className={`flex-shrink-0 z-10 inline-flex items-center py-2.5 px-4 text-sm font-medium text-center ${theme === 'dark' ? "text-white bg-gray-700 border-gray-600 " : "text-gray-900 bg-gray-100 border-gray-300"} border rounded-l-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-100`}
                     onClick={() => setShowDropDown(!showDropDown)}
                   >
                     <span>
@@ -358,10 +393,11 @@ const Login = () => {
                           type="text"
                           placeholder="Search countries..."
                           value={searchTerm}
-                          onChange={`w-full px-2 py-1 border ${theme === "dark"
-                            ? "bg-gray-600 border-gray-300"
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className={`w-full px-2 py-1 border ${theme === "dark"
+                            ? "bg-gray-600 border-gray-300 text-white"
                             : "bg-white border-gray-300"
-                            } rounded-md text-sm focus:outline-none focus:right-2 focus:ring-green-500`}
+                            } rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500`}
                         />
                       </div>
                       {filterCountries.map((Country) => (
@@ -382,14 +418,17 @@ const Login = () => {
                 </div>
                 <input
                   type="text"
-                  {...loginRegister("phoneNumber")}
+                  {...phoneField}
                   value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  onChange={(e) => {
+                    phoneField.onChange(e);
+                    setPhoneNumber(e.target.value);
+                  }}
                   placeholder="phone Number"
                   className={`w-2/3 px-4 py-2 border ${theme === "dark"
                     ? "bg-gray-700 border-gray-600 text-white"
                     : "bg-white border-gray-300"
-                    } rounded-md focus:outline-none focus:right-2 focus:ring-green-500 ${loginErrors.phoneNumber ? "border-red-500" : ""}`}
+                    } rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 ${loginErrors.phoneNumber ? "border-red-500" : ""}`}
                 ></input>
               </div>
               {loginErrors.phoneNumber && (
@@ -420,13 +459,16 @@ const Login = () => {
               <FaUser className={`mr-2 text-gray-400 ${theme === 'dark' ? "text-gray-400" : "text-gray-500"}`} />
               <input
                 type="email"
-                {...loginRegister("email")}
+                {...emailField}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  emailField.onChange(e);
+                  setEmail(e.target.value);
+                }}
                 placeholder="Email (optional)"
-                className={`w-w-full bg-transparent focus:outline-none  ${theme === "dark"
+                className={`w-full bg-transparent focus:outline-none  ${theme === "dark"
                   ? "text-white"
-                  : "bg-black"
+                  : "text-black"
                   } ${loginErrors.email ? "border-red-500" : ""
                   }`}
               />
@@ -440,8 +482,9 @@ const Login = () => {
 
             <button
               type="submit"
-              className="w-full bg-green-500 text-white py-2 rounded-md hover:bg-green-600 transition">
-              {loading ? <FaSpinner /> : "Send OTP"}
+              disabled={loading}
+              className="w-full bg-green-500 text-white py-2 rounded-md hover:bg-green-600 transition disabled:opacity-50 flex items-center justify-center">
+              {loading ? <FaSpinner className="animate-spin" /> : "Send OTP"}
             </button>
           </form>
         )}
@@ -450,11 +493,13 @@ const Login = () => {
           <form onSubmit={handleOtpSubmit(onOtpSubmit)} className="space-y-4">
             <p className={`text-center ${theme === 'dark' ? "text-gray-300" : "text-gray-600"} mb-4`}
             >
-              Please enter the 6-digit OTP send to your {userphoneData ? userphoneData.phoneSuffix : "Email"} {" "}
-              {userphoneData.phoneNumber && userphoneData?.phoneNumber}
+              Please enter the 6-digit OTP sent to{" "}
+              {userphoneData?.email
+                ? userphoneData.email
+                : `${userphoneData?.phoneSuffix ?? ""} ${userphoneData?.phoneNumber ?? ""}`}
             </p>
 
-            <div className="flex justify-between">
+            <div className="flex justify-between" onPaste={handleOtpPaste}>
               {otp.map((digit, index) => (
                 <input
                   key={index}
@@ -463,10 +508,13 @@ const Login = () => {
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleOtpChange(index, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   className={`w-12 h-12 text-center border ${theme === "dark"
                     ? "bg-gray-700 border-gray-600 text-white"
                     : "bg-white border-gray-300 text-gray-500" 
-                    } rounded-md focus: outline-none focus-ring-2 focus:ring-green-500 ${otpErrors.otp ? "border-red-500" : ""}`}
+                    } rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 ${otpErrors.otp ? "border-red-500" : ""}`}
                 />
               ))}
             </div>
@@ -476,8 +524,9 @@ const Login = () => {
             )}
             <button
               type="submit"
-              className="w-full bg-green-500 text-white py-2 rounded-md hover:bg-green-600 transition">
-              {loading ? <FaSpinner /> : "Verify OTP"}
+              disabled={loading}
+              className="w-full bg-green-500 text-white py-2 rounded-md hover:bg-green-600 transition disabled:opacity-50 flex items-center justify-center">
+              {loading ? <FaSpinner className="animate-spin" /> : "Verify OTP"}
             </button>
 
 
@@ -496,7 +545,7 @@ const Login = () => {
           <form onSubmit={handleProfileSubmit(onProfileSubmit)} className="space-y-4">
 
             <div className="flex flex-col items-center mb-4">
-              <div className="relative W-24 h-24 mb-2">
+              <div className="relative w-24 h-24 mb-2">
                 <img
                   src={profilePicture || selectedAvatar}
                   alt="profile"
@@ -504,7 +553,7 @@ const Login = () => {
                 />
                 <label
                   htmlFor="profile-picture"
-                  className="absolute bottom-0 right-0 bg-green-500 text-white p-2 rounded-full cursor-pointer hover:bg-green-600  tranition duration-500"
+                  className="absolute bottom-0 right-0 bg-green-500 text-white p-2 rounded-full cursor-pointer hover:bg-green-600  transition duration-500"
                 >
                   <FaPlus className="w-4 h-4" />
                 </label>
@@ -526,7 +575,7 @@ const Login = () => {
                   <img
                     key={index}
                     src={avatar}
-                    alt={`Avatar {index+i}`}
+                    alt={`Avatar ${index + 1}`}
                     className={`w-12 h-12 rounded-full cursor-pointer transition duration-300 ease-in-out transform hover:scale-110 ${selectedAvatar === avatar ? "ring-2 ring-green-500" : ""
                       }`}
                     onClick={() => setSelectedAvatar(avatar)}
@@ -545,7 +594,7 @@ const Login = () => {
              
                 type="text"
                 placeholder="username"
-                className={`w-full pl-10 pr-3 py-2 border ${theme === 'dark' ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"} rounded-md focus:outline-none focus-ring-2 focus-ring-green-500 text-lg`}
+                className={`w-full pl-10 pr-3 py-2 border ${theme === 'dark' ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"} rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-lg`}
               />
 
               {profileErrors.username && (
@@ -560,6 +609,7 @@ const Login = () => {
             <div className="flex items-center space-x-2">
               <input
                 {...profileRegister('agreed')}
+                id="terms"
                 type="checkbox"
                 className={`rounded ${theme === 'dark' ? "text-green-500 bg-gray-700" : "text-green-500"} focus:ring-green-500`}
               />
@@ -569,9 +619,9 @@ const Login = () => {
                 className={`text-sm ${theme === 'dark' ? "text-gray-300" : "text-gray-700"}`}
               >
                 I agree to the {" "}
-                <a href="#" className="text-red-500 hover:underline">
+                <button type="button" className="text-red-500 hover:underline">
                   Terms and Condition
-                </a>
+                </button>
 
               </label>
             </div>
@@ -586,7 +636,7 @@ const Login = () => {
             <button
               type="submit"
               disabled={!watch("agreed") || loading}
-              className={`w-full bg-green-500 text-white font-bold py-3 px-4 rounded-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center justify-center text-lg *:first-letter:
+              className={`w-full bg-green-500 text-white font-bold py-3 px-4 rounded-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center justify-center text-lg
                 ${loading ? "opacity-50 cursor-not-allowed" : ""}
                 `}
             >

@@ -6,8 +6,6 @@ import Sidebar from "./Sidebar";
 import { AnimatePresence, motion } from "framer-motion";
 import useLayoutStore from "../store/layoutStore";
 import ChatWindow from "../pages/ChatSection/ChatWindow";
-import VideoCallManager from "../pages/VideoCall/VideoCallManager";
-import { getsocket } from "../services/chat.services";
 
 const Layout = ({
   children,
@@ -156,9 +154,6 @@ const Layout = ({
           {isStatusPreviewContent}
         </div>
       )}
-
-      {/* Always mounted so incoming calls are received on every page / with no chat open */}
-      <VideoCallManager socket={getsocket()} />
     </div>
   );
 };
