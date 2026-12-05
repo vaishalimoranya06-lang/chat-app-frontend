@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { getsocket } from "../services/chat.services";
-import Status from "../pages/StatusSection/Status";
+// import Status from "../pages/StatusSection/Status";
 import axiosInstance from "../services/url.services";
 
 export const useChatStore = create((set, get) => ({
@@ -211,11 +211,11 @@ export const useChatStore = create((set, get) => ({
         const receiverId = FormData.get("receiverId");
         const media = FormData.get("media")
         const content = FormData.get("content")
-        const messageStatus = FormData.get("messageStatus");
+        // const messageStatus = FormData.get("messageStatus");
 
-        const socket = getsocket();
+        // const socket = getsocket();
 
-        const { conversation } = get();
+        let { conversation } = get();
         let conversationId = null;
         if (conversation?.data?.length > 0) {
             conversation = conversation.data.find((conv) =>

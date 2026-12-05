@@ -31,9 +31,7 @@ const ChatWindow = ({ selectedContact, setSelectedContact }) => {
 
   const {
     messages,
-    loading,
     sendMessage,
-    receiveMessage,
     fetchMessages,
     fetchConversation,
     conversations,
@@ -42,7 +40,6 @@ const ChatWindow = ({ selectedContact, setSelectedContact }) => {
     stopTyping,
     getUserLastSeen,
     isUserOnline,
-    cleanup,
     deleteMessage,
     addReaction,
   } = useChatStore();

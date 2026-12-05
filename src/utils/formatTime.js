@@ -1,5 +1,5 @@
 export default function formatTimestamp(timestamp) {
-    const now = new Date();
+    const now = new Date()
     const messageDate = new Date(timestamp).getTime();
     const diff = now - messageDate;
     if (diff < 60000) return 'Just now';
